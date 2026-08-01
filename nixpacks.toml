@@ -1,0 +1,32 @@
+# Nixpacks config para monorepo pnpm + Turbo con Astro SSR (Node standalone adapter).
+# Documentado en README.md → sección "Deploy con Coolify (Nixpacks)".
+
+providers = ["node"]
+
+[variables]
+NODE_ENV = "production"
+NPM_CONFIG_PRODUCTION = "false"          # necesitamos devDeps (astro check, tailwind, etc.) durante build
+
+[phases.setup]
+nixPkgs = ["nodejs_20", "python3"]        # python3 por si alguna nativa lo necesita en install
+
+[phases.install]
+dependsOn = ["setup"]
+cmds = [
+  "corepack enable",
+  "corepack prepare pnpm@10.28.0 --activate",
+  "pnpm install --frozen-lockfile"
+]
+cacheDirectories = [
+  "/root/.local/share/pnpm/store",
+  "node_modules/.cache",
+  ".turbo"
+]
+
+[phases.build]
+dependsOn = ["install"]
+cmds = ["pnpm --filter @radio/web build"]
+cacheDirectories = [".turbo", "apps/web/.astro"]
+
+[start]
+cmd = "node apps/web/dist/server/entry.mjs"
