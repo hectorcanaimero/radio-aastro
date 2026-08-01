@@ -1,0 +1,197 @@
+---
+import { assetUrl, type Banner } from "@radio/sdk-directus";
+import { directusUrl } from "~/lib/directus";
+
+interface Props {
+  banners: Banner[];
+  slotName?: string;
+  interval?: number;
+}
+const { banners, slotName = "banner", interval = 6000 } = Astro.props;
+
+if (banners.length === 0) return Astro.slots.render("default");
+
+const slides = banners
+  .map((banner) => ({
+    banner,
+    img: assetUrl(directusUrl, banner.image, { width: 1600, quality: 85 }),
+  }))
+  .filter((s) => !!s.img);
+
+const isCarousel = slides.length > 1;
+---
+
+<section
+  class="relative overflow-hidden rounded-2xl shadow-card group"
+  data-banner-slot={slotName}
+  data-carousel={isCarousel ? "true" : "false"}
+  data-interval={interval}
+  aria-roledescription={isCarousel ? "carousel" : undefined}
+  aria-label={isCarousel ? `Publicidad — ${slotName}` : undefined}
+>
+  <span
+    class="absolute top-2 right-2 z-20 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white/80 backdrop-blur-sm"
+    aria-hidden="true"
+  >
+    Publicidad
+  </span>
+
+  <div
+    class="relative aspect-[16/9] min-h-[140px] sm:aspect-[4/1] md:aspect-[5/1] lg:aspect-[6/1] w-full bg-surface-900"
+    data-banner-track
+  >
+    {slides.map((slide, i) => {
+      const inner = (
+        <img
+          src={slide.img!}
+          alt={slide.banner.title}
+          class="h-full w-full object-cover"
+          loading={i === 0 ? "eager" : "lazy"}
+          decoding="async"
+        />
+      );
+      return (
+        <div
+          class:list={[
+            "absolute inset-0 transition-opacity duration-700 ease-out",
+            i === 0 ? "opacity-100" : "opacity-0 pointer-events-none",
+          ]}
+          data-banner-slide
+          data-index={i}
+          aria-hidden={i === 0 ? "false" : "true"}
+          aria-roledescription={isCarousel ? "slide" : undefined}
+          aria-label={isCarousel ? `${i + 1} de ${slides.length}` : undefined}
+        >
+          {slide.banner.url ? (
+            <a
+              href={slide.banner.url}
+              target="_blank"
+              rel="noopener sponsored"
+              class="block h-full w-full"
+              data-banner-id={slide.banner.id}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              {inner}
+            </a>
+          ) : (
+            <div class="h-full w-full" data-banner-id={slide.banner.id}>{inner}</div>
+          )}
+        </div>
+      );
+    })}
+  </div>
+
+  {isCarousel && (
+    <>
+      <button
+        type="button"
+        class="absolute left-2 top-1/2 z-20 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition hover:bg-black/70 group-hover:opacity-100 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        data-banner-prev
+        aria-label="Anterior"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <button
+        type="button"
+        class="absolute right-2 top-1/2 z-20 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition hover:bg-black/70 group-hover:opacity-100 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        data-banner-next
+        aria-label="Siguiente"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+
+      <div class="absolute inset-x-0 bottom-2 z-20 flex items-center justify-center gap-1.5">
+        {slides.map((_, i) => (
+          <button
+            type="button"
+            class:list={[
+              "h-1.5 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
+              i === 0 ? "w-6 bg-white" : "w-1.5 bg-white/50 hover:bg-white/75",
+            ]}
+            data-banner-dot
+            data-index={i}
+            aria-label={`Ir al slide ${i + 1}`}
+          />
+        ))}
+      </div>
+    </>
+  )}
+</section>
+
+<script>
+  function initBannerCarousel(root: HTMLElement) {
+    if (root.dataset.carousel !== "true") return;
+    const slides = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-banner-slide]"),
+    );
+    const dots = Array.from(
+      root.querySelectorAll<HTMLButtonElement>("[data-banner-dot]"),
+    );
+    const prev = root.querySelector<HTMLButtonElement>("[data-banner-prev]");
+    const next = root.querySelector<HTMLButtonElement>("[data-banner-next]");
+    const interval = Number(root.dataset.interval ?? 6000);
+    if (slides.length <= 1) return;
+
+    let current = 0;
+    let timer: number | undefined;
+
+    const go = (i: number) => {
+      const idx = ((i % slides.length) + slides.length) % slides.length;
+      slides.forEach((slide, k) => {
+        const active = k === idx;
+        slide.classList.toggle("opacity-100", active);
+        slide.classList.toggle("opacity-0", !active);
+        slide.classList.toggle("pointer-events-none", !active);
+        slide.setAttribute("aria-hidden", active ? "false" : "true");
+        const link = slide.querySelector<HTMLAnchorElement>("a");
+        if (link) link.tabIndex = active ? 0 : -1;
+      });
+      dots.forEach((dot, k) => {
+        const active = k === idx;
+        dot.classList.toggle("w-6", active);
+        dot.classList.toggle("bg-white", active);
+        dot.classList.toggle("w-1.5", !active);
+        dot.classList.toggle("bg-white/50", !active);
+        dot.classList.toggle("hover:bg-white/75", !active);
+      });
+      current = idx;
+    };
+
+    const start = () => {
+      stop();
+      timer = window.setInterval(() => go(current + 1), interval);
+    };
+    const stop = () => {
+      if (timer) window.clearInterval(timer);
+      timer = undefined;
+    };
+
+    prev?.addEventListener("click", () => {
+      go(current - 1);
+      start();
+    });
+    next?.addEventListener("click", () => {
+      go(current + 1);
+      start();
+    });
+    dots.forEach((dot) => {
+      dot.addEventListener("click", () => {
+        go(Number(dot.dataset.index ?? 0));
+        start();
+      });
+    });
+
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("mouseleave", start);
+    root.addEventListener("focusin", stop);
+    root.addEventListener("focusout", start);
+
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      start();
+    }
+  }
+
+  document
+    .querySelectorAll<HTMLElement>("[data-banner-slot][data-carousel]")
+    .forEach(initBannerCarousel);
+</script>

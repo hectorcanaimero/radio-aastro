@@ -1,0 +1,50 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import SectionHeading from "~/components/ui/SectionHeading.astro";
+import { directus } from "~/lib/directus";
+import { getQuienesSomos } from "@radio/sdk-directus";
+import DOMPurify from "isomorphic-dompurify";
+
+const page = await getQuienesSomos(directus);
+
+const content = DOMPurify.sanitize(page.content ?? "");
+const historia = page.historia ? DOMPurify.sanitize(page.historia) : "";
+const mision = page.mision ? DOMPurify.sanitize(page.mision) : "";
+const vision = page.vision ? DOMPurify.sanitize(page.vision) : "";
+---
+
+<BaseLayout
+  seo={{
+    title: page.seo_title ?? "Quiénes somos",
+    description: page.seo_description ?? undefined,
+    image: page.seo_og_image,
+  }}
+>
+  <Container size="md" class="py-20">
+    <SectionHeading eyebrow="Nosotros" title="Quiénes somos" />
+    <div class="prose-radio mt-10" set:html={content} />
+
+    {historia && (
+      <section class="mt-16">
+        <h2 class="text-2xl font-display text-white">Nuestra historia</h2>
+        <div class="prose-radio mt-4" set:html={historia} />
+      </section>
+    )}
+
+    <div class="mt-16 grid gap-6 md:grid-cols-2">
+      {mision && (
+        <div class="rounded-2xl border border-surface-800 p-6 bg-surface-900/50">
+          <h3 class="text-xl font-display text-white">Misión</h3>
+          <div class="prose-radio mt-3" set:html={mision} />
+        </div>
+      )}
+      {vision && (
+        <div class="rounded-2xl border border-surface-800 p-6 bg-surface-900/50">
+          <h3 class="text-xl font-display text-white">Visión</h3>
+          <div class="prose-radio mt-3" set:html={vision} />
+        </div>
+      )}
+    </div>
+  </Container>
+</BaseLayout>

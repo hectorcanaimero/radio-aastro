@@ -1,0 +1,78 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import { directus, directusUrl, isPreviewRequest } from "~/lib/directus";
+import { assetUrl, getPostBySlug } from "@radio/sdk-directus";
+import { formatDate } from "@radio/ui";
+import { articleJsonLd } from "~/lib/seo";
+import DOMPurify from "isomorphic-dompurify";
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect("/blog");
+
+const preview = isPreviewRequest(Astro.request);
+const post = await getPostBySlug(directus, slug, { includeDrafts: preview });
+
+if (!post) return new Response(null, { status: 404 });
+
+const cover = assetUrl(directusUrl, post.cover, { width: 1600, quality: 85 });
+const author = typeof post.author === "object" ? post.author : null;
+const siteUrl = import.meta.env.PUBLIC_SITE_URL ?? "";
+const canonical = `${siteUrl}/blog/${post.slug}`;
+
+const safeContent = DOMPurify.sanitize(post.content ?? "", {
+  ADD_ATTR: ["target", "rel"],
+});
+
+const ld = articleJsonLd({
+  title: post.title,
+  description: post.excerpt ?? post.seo_description ?? "",
+  image:
+    cover ??
+    (assetUrl(directusUrl, post.seo_og_image, { width: 1200, height: 630, fit: "cover" }) ?? ""),
+  url: canonical,
+  publishedAt: post.published_at ?? new Date().toISOString(),
+  authorName: author?.name,
+});
+---
+
+<BaseLayout
+  seo={{
+    title: post.seo_title ?? post.title,
+    description: post.seo_description ?? post.excerpt ?? undefined,
+    image: post.seo_og_image ?? post.cover,
+    canonical,
+    type: "article",
+    publishedAt: post.published_at ?? undefined,
+    author: author?.name,
+  }}
+>
+  <article>
+    {cover && (
+      <div class="relative aspect-[16/7] w-full overflow-hidden">
+        <img src={cover} alt={post.title} class="h-full w-full object-cover" loading="eager" decoding="async" />
+        <div class="absolute inset-0 bg-gradient-to-t from-surface-950 via-surface-950/50 to-transparent"></div>
+      </div>
+    )}
+
+    <Container size="md" class="-mt-24 relative z-10 pb-16">
+      <div class="flex items-center gap-3 text-sm text-surface-300">
+        {post.published_at && <time datetime={post.published_at}>{formatDate(post.published_at)}</time>}
+        {author && (
+          <>
+            <span>·</span>
+            <span>{author.name}</span>
+          </>
+        )}
+      </div>
+      <h1 class="mt-4 text-4xl md:text-5xl font-display leading-tight text-white">{post.title}</h1>
+      {post.excerpt && (
+        <p class="mt-4 text-lg text-surface-300 leading-relaxed">{post.excerpt}</p>
+      )}
+
+      <div class="prose-radio mt-10" set:html={safeContent} />
+    </Container>
+  </article>
+
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+</BaseLayout>

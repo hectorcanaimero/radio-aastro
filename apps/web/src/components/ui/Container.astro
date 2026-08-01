@@ -1,0 +1,24 @@
+---
+type Size = "sm" | "md" | "lg" | "xl" | "full";
+export interface Props {
+  as?: string;
+  class?: string;
+  size?: Size;
+}
+const props = Astro.props as Props;
+const Tag = props.as ?? "div";
+const className = props.class ?? "";
+const size: Size = props.size ?? "lg";
+const sizes: Record<Size, string> = {
+  sm: "max-w-3xl",
+  md: "max-w-5xl",
+  lg: "max-w-7xl",
+  xl: "max-w-[1400px]",
+  full: "max-w-none",
+};
+const cls = `mx-auto w-full px-4 sm:px-6 lg:px-8 ${sizes[size]} ${className}`;
+---
+
+<Tag {...({ class: cls } as Record<string, unknown>)}>
+  <slot />
+</Tag>

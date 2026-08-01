@@ -1,0 +1,103 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import Card from "~/components/ui/Card.astro";
+import { formatDate, formatDuration } from "@radio/ui";
+import { directus, directusUrl, isPreviewRequest } from "~/lib/directus";
+import { assetUrl, getProgramBySlug } from "@radio/sdk-directus";
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect("/programas");
+
+const preview = isPreviewRequest(Astro.request);
+const program = await getProgramBySlug(directus, slug, { includeDrafts: preview });
+if (!program) return new Response(null, { status: 404 });
+
+const cover = assetUrl(directusUrl, program.cover, { width: 1200, quality: 80 });
+const episodes = (program.episodes ?? []).slice().sort((a, b) => {
+  const ad = new Date(a.published_at).getTime();
+  const bd = new Date(b.published_at).getTime();
+  return bd - ad;
+});
+const hosts = (program.hosts as Array<{ name?: string }> | undefined) ?? [];
+---
+
+<BaseLayout
+  seo={{
+    title: program.name,
+    description: program.description,
+    image: program.cover,
+  }}
+>
+  <section class="relative">
+    {cover && (
+      <div class="absolute inset-0 -z-10 opacity-20" style={`background-image: url('${cover}'); background-size: cover; background-position: center;`}></div>
+    )}
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-transparent to-surface-950"></div>
+
+    <Container size="xl" class="py-16">
+      <div class="grid gap-8 md:grid-cols-[280px_1fr] md:items-end">
+        {cover && (
+          <img src={cover} alt={program.name} class="aspect-square w-full max-w-[280px] rounded-3xl object-cover shadow-2xl ring-1 ring-white/10" />
+        )}
+        <div>
+          <p class="uppercase tracking-widest text-xs font-semibold text-brand-400">Programa</p>
+          <h1 class="mt-2 text-4xl md:text-6xl font-display leading-tight text-white">{program.name}</h1>
+          <p class="mt-4 max-w-2xl text-surface-300 text-lg leading-relaxed">{program.description}</p>
+          {hosts.length > 0 && (
+            <p class="mt-4 text-sm text-surface-400">
+              Con {hosts.map((h) => h.name).filter(Boolean).join(", ")}
+            </p>
+          )}
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <Container size="lg" class="py-8">
+    <h2 class="text-2xl font-display text-white">Episodios</h2>
+    {episodes.length === 0 ? (
+      <p class="mt-6 text-surface-400">Todavía no hay episodios cargados.</p>
+    ) : (
+      <ul class="mt-6 flex flex-col gap-3">
+        {episodes.map((ep) => {
+          const audio = assetUrl(directusUrl, ep.audio_file);
+          const epCover = assetUrl(directusUrl, ep.cover, { width: 160, height: 160, fit: "cover" }) ?? cover;
+          if (!audio) return null;
+          const source = {
+            kind: "episode",
+            url: audio,
+            title: ep.title,
+            subtitle: program.name,
+            cover: epCover,
+            episodeId: ep.id,
+          };
+          return (
+            <Card>
+              <div class="flex items-center gap-4 p-4">
+                {epCover && (
+                  <img src={epCover} alt="" class="h-16 w-16 rounded-xl object-cover" loading="lazy" decoding="async" />
+                )}
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-medium text-white">{ep.title}</p>
+                  <p class="text-xs text-surface-400">
+                    {formatDate(ep.published_at)} · {formatDuration(ep.duration_seconds ?? 0)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-play-episode
+                  data-source={JSON.stringify(source)}
+                  class="grid h-11 w-11 place-items-center rounded-full bg-brand-500 text-white transition-colors hover:bg-brand-600"
+                  aria-label={`Reproducir ${ep.title}`}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="ml-0.5"><path d="M8 5v14l11-7z" /></svg>
+                </button>
+              </div>
+            </Card>
+          );
+        })}
+      </ul>
+    )}
+  </Container>
+</BaseLayout>

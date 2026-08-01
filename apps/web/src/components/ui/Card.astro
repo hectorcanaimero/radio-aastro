@@ -1,0 +1,10 @@
+---
+const { class: className = "", hover = false, as: Tag = "div" } = Astro.props;
+const base = "rounded-2xl bg-surface-900/60 backdrop-blur-sm border border-surface-800 shadow-card overflow-hidden";
+const hoverCls = hover ? "transition-all duration-200 hover:border-brand-500/50 hover:bg-surface-900" : "";
+const cls = `${base} ${hoverCls} ${className}`;
+---
+
+<Tag {...({ class: cls } as Record<string, unknown>)}>
+  <slot />
+</Tag>

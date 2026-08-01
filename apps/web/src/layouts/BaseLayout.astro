@@ -1,0 +1,103 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "~/styles/global.css";
+import { directus, directusUrl, isPreviewRequest } from "~/lib/directus";
+import {
+  getRadioConfig,
+  getSiteSettings,
+  assetUrl,
+} from "@radio/sdk-directus";
+import Header from "~/components/layout/Header.astro";
+import Footer from "~/components/layout/Footer.astro";
+import RadioPlayer from "~/components/player/RadioPlayer.astro";
+import { organizationJsonLd, resolveSeo, type SeoInput } from "~/lib/seo";
+
+interface Props {
+  seo: SeoInput;
+  bodyClass?: string;
+}
+
+const { seo, bodyClass = "" } = Astro.props;
+
+const [settings, radio] = await Promise.all([
+  getSiteSettings(directus),
+  getRadioConfig(directus),
+]);
+
+const siteUrl = import.meta.env.PUBLIC_SITE_URL ?? Astro.site?.toString() ?? "http://localhost:4321";
+const previewMode = isPreviewRequest(Astro.request);
+
+const resolved = resolveSeo(
+  seo,
+  siteUrl,
+  settings.logo_dark ?? settings.logo_light,
+);
+
+const orgLd = organizationJsonLd({
+  name: settings.name,
+  url: siteUrl,
+  logo: assetUrl(directusUrl, settings.logo_light ?? settings.logo_dark, { width: 512 }) ?? undefined,
+  sameAs: [settings.instagram, settings.twitter, settings.facebook, settings.youtube, settings.tiktok].filter(
+    (v): v is string => Boolean(v),
+  ),
+});
+---
+
+<!doctype html>
+<html lang="es-VE" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0c11" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href={directusUrl} crossorigin />
+    <link rel="dns-prefetch" href={directusUrl} />
+
+    <title>{resolved.title}</title>
+    <meta name="description" content={resolved.description} />
+    <link rel="canonical" href={resolved.canonical} />
+
+    <meta property="og:site_name" content={resolved.siteName} />
+    <meta property="og:title" content={resolved.title} />
+    <meta property="og:description" content={resolved.description} />
+    <meta property="og:image" content={resolved.image} />
+    <meta property="og:type" content={resolved.type} />
+    <meta property="og:locale" content={resolved.locale} />
+    <meta property="og:url" content={resolved.canonical} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={resolved.title} />
+    <meta name="twitter:description" content={resolved.description} />
+    <meta name="twitter:image" content={resolved.image} />
+
+    {resolved.type === "article" && resolved.publishedAt && (
+      <meta property="article:published_time" content={resolved.publishedAt} />
+    )}
+    {resolved.author && <meta property="article:author" content={resolved.author} />}
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(orgLd)} />
+
+    <ClientRouter />
+  </head>
+
+  <body class={`bg-surface-950 text-surface-100 pb-24 ${bodyClass}`}>
+    {previewMode && (
+      <div class="fixed top-0 inset-x-0 z-[60] flex items-center justify-center gap-3 bg-brand-500 py-1.5 text-xs font-semibold text-white shadow-lg">
+        <span>Modo preview activo</span>
+        <a href="/api/preview-exit" class="underline underline-offset-2 hover:opacity-80">
+          Salir
+        </a>
+      </div>
+    )}
+
+    <Header settings={settings} />
+
+    <main>
+      <slot />
+    </main>
+
+    <Footer settings={settings} />
+
+    <RadioPlayer config={radio} settings={settings} />
+  </body>
+</html>

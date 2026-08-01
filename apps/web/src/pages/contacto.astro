@@ -1,0 +1,123 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import SectionHeading from "~/components/ui/SectionHeading.astro";
+import Button from "~/components/ui/Button.astro";
+import { directus } from "~/lib/directus";
+import { getContactPage } from "@radio/sdk-directus";
+import DOMPurify from "isomorphic-dompurify";
+
+const page = await getContactPage(directus);
+const content = page.content ? DOMPurify.sanitize(page.content) : "";
+const url = new URL(Astro.request.url);
+const submitted = url.searchParams.get("ok") === "1";
+const failed = url.searchParams.get("err");
+---
+
+<BaseLayout
+  seo={{
+    title: page.seo_title ?? "Contacto",
+    description: page.seo_description ?? "Escribinos, mandanos un WhatsApp o pasá por el estudio.",
+  }}
+>
+  <Container size="lg" class="py-20">
+    <SectionHeading eyebrow="Hablemos" title="Contacto" description="Sugerencias, felicitaciones, quejas, ideas o simplemente saludar. Estamos del otro lado." />
+
+    <div class="mt-12 grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:items-start">
+      <div>
+        {content && <div class="prose-radio" set:html={content} />}
+
+        <ul class="mt-8 space-y-4 text-surface-200">
+          {page.whatsapp_number && (
+            <li class="flex items-center gap-3">
+              <span class="grid h-10 w-10 place-items-center rounded-full bg-brand-500/15 text-brand-400">✆</span>
+              <a href={`https://wa.me/${page.whatsapp_number.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" class="hover:text-brand-300">
+                {page.whatsapp_number} (WhatsApp)
+              </a>
+            </li>
+          )}
+          {page.phone && (
+            <li class="flex items-center gap-3">
+              <span class="grid h-10 w-10 place-items-center rounded-full bg-surface-800 text-surface-200">☎</span>
+              <a href={`tel:${page.phone.replace(/\s/g, "")}`} class="hover:text-brand-300">{page.phone}</a>
+            </li>
+          )}
+          {page.address && (
+            <li class="flex items-start gap-3">
+              <span class="grid h-10 w-10 place-items-center rounded-full bg-surface-800 text-surface-200">◉</span>
+              <span>{page.address}</span>
+            </li>
+          )}
+        </ul>
+
+        {page.google_maps_embed && (
+          <div class="mt-8 aspect-video overflow-hidden rounded-2xl border border-surface-800" set:html={page.google_maps_embed}></div>
+        )}
+      </div>
+
+      <div class="rounded-3xl border border-surface-800 bg-surface-900/50 p-6 md:p-8">
+        {submitted && (
+          <div class="mb-6 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-300">
+            ¡Gracias! Recibimos tu mensaje. Te vamos a responder pronto.
+          </div>
+        )}
+        {failed && (
+          <div class="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            Ups, algo falló. Probá de nuevo o escribinos por WhatsApp.
+          </div>
+        )}
+
+        <form method="POST" action="/api/contact" class="grid gap-4">
+          <label class="grid gap-1.5">
+            <span class="text-sm font-medium text-surface-200">Nombre</span>
+            <input
+              type="text"
+              name="name"
+              required
+              maxlength="120"
+              autocomplete="name"
+              class="rounded-xl border border-surface-700 bg-surface-950 px-4 py-3 text-white placeholder:text-surface-500 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/40"
+              placeholder="Tu nombre"
+            />
+          </label>
+          <label class="grid gap-1.5">
+            <span class="text-sm font-medium text-surface-200">Email</span>
+            <input
+              type="email"
+              name="email"
+              required
+              maxlength="200"
+              autocomplete="email"
+              class="rounded-xl border border-surface-700 bg-surface-950 px-4 py-3 text-white placeholder:text-surface-500 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/40"
+              placeholder="tu@correo.com"
+            />
+          </label>
+          <label class="grid gap-1.5">
+            <span class="text-sm font-medium text-surface-200">Teléfono <span class="text-surface-500">(opcional)</span></span>
+            <input
+              type="tel"
+              name="phone"
+              maxlength="40"
+              autocomplete="tel"
+              class="rounded-xl border border-surface-700 bg-surface-950 px-4 py-3 text-white placeholder:text-surface-500 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/40"
+              placeholder="+58 ..."
+            />
+          </label>
+          <label class="grid gap-1.5">
+            <span class="text-sm font-medium text-surface-200">Mensaje</span>
+            <textarea
+              name="message"
+              required
+              rows="5"
+              maxlength="2000"
+              class="rounded-xl border border-surface-700 bg-surface-950 px-4 py-3 text-white placeholder:text-surface-500 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/40 resize-none"
+              placeholder="Contanos qué necesitás..."
+            ></textarea>
+          </label>
+          <input type="text" name="_hp" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+          <Button type="submit" size="lg" class="justify-self-start">Enviar mensaje</Button>
+        </form>
+      </div>
+    </div>
+  </Container>
+</BaseLayout>

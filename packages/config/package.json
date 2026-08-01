@@ -1,0 +1,17 @@
+{
+  "name": "@radio/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tailwind.preset": "./tailwind.preset.js",
+    "./eslint": "./eslint.config.js"
+  },
+  "files": [
+    "tsconfig.base.json",
+    "tailwind.preset.js",
+    "eslint.config.js"
+  ]
+}

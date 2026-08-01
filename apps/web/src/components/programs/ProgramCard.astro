@@ -1,0 +1,38 @@
+---
+import Card from "~/components/ui/Card.astro";
+import { assetUrl, type Program } from "@radio/sdk-directus";
+import { directusUrl } from "~/lib/directus";
+
+interface Props {
+  program: Program;
+}
+const { program } = Astro.props;
+const cover = assetUrl(directusUrl, program.cover, { width: 600, height: 400, fit: "cover" });
+const hostNames = (program.hosts as Array<{ name?: string }> | undefined)
+  ?.map((h) => h?.name)
+  .filter(Boolean)
+  .join(", ");
+---
+
+<Card hover>
+  <a href={`/programas/${program.slug}`} class="block">
+    <div class="aspect-[3/2] bg-surface-800 overflow-hidden">
+      {cover ? (
+        <img src={cover} alt={program.name} class="h-full w-full object-cover transition-transform duration-500 hover:scale-105" loading="lazy" decoding="async" />
+      ) : (
+        <div class="h-full w-full grid place-items-center text-surface-600">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.09 3.36L16.5 6l-2.71 1.97L15 12l-3-2.5L9 12l1.21-4.03L7.5 6l3.41.36L12 3z"/></svg>
+        </div>
+      )}
+    </div>
+    <div class="p-5">
+      <h3 class="font-display text-xl text-white truncate">{program.name}</h3>
+      {hostNames && (
+        <p class="mt-1 text-sm text-surface-400 truncate">Con {hostNames}</p>
+      )}
+      {program.description && (
+        <p class="mt-3 text-sm text-surface-300 line-clamp-2">{program.description}</p>
+      )}
+    </div>
+  </a>
+</Card>

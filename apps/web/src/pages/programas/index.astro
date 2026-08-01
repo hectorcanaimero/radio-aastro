@@ -1,0 +1,33 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import SectionHeading from "~/components/ui/SectionHeading.astro";
+import ProgramCard from "~/components/programs/ProgramCard.astro";
+import { directus, isPreviewRequest } from "~/lib/directus";
+import { listPrograms } from "@radio/sdk-directus";
+
+const preview = isPreviewRequest(Astro.request);
+const programs = await listPrograms(directus, { includeDrafts: preview });
+---
+
+<BaseLayout
+  seo={{
+    title: "Programas",
+    description: "Todos nuestros programas en un solo lugar.",
+  }}
+>
+  <Container size="xl" class="py-16">
+    <SectionHeading
+      eyebrow="Al aire"
+      title="Programas"
+      description="Encontrá tu show favorito. Reviví los mejores momentos cuando quieras."
+    />
+    {programs.length === 0 ? (
+      <p class="mt-16 text-center text-surface-400">Estamos armando la grilla. Volvé pronto.</p>
+    ) : (
+      <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {programs.map((p) => <ProgramCard program={p} />)}
+      </div>
+    )}
+  </Container>
+</BaseLayout>

@@ -1,0 +1,24 @@
+{
+  "name": "@radio/sdk-directus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./collections": "./src/collections.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "clean": "rm -rf .turbo dist"
+  },
+  "dependencies": {
+    "@directus/sdk": "^19.0.0"
+  },
+  "devDependencies": {
+    "@radio/config": "workspace:*",
+    "typescript": "^5.7.2"
+  }
+}

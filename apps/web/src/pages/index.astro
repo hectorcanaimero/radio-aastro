@@ -1,0 +1,79 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import SectionHeading from "~/components/ui/SectionHeading.astro";
+import Button from "~/components/ui/Button.astro";
+import Hero from "~/components/home/Hero.astro";
+import BannerSlot from "~/components/home/BannerSlot.astro";
+import ProgramCard from "~/components/programs/ProgramCard.astro";
+import PostCard from "~/components/blog/PostCard.astro";
+import { directus } from "~/lib/directus";
+import {
+  getHomePage,
+  listBannersByPosition,
+  listPosts,
+  listPrograms,
+} from "@radio/sdk-directus";
+
+const [home, bannersTop, bannersMiddle, programs, latestPosts] = await Promise.all([
+  getHomePage(directus),
+  listBannersByPosition(directus, "home_top"),
+  listBannersByPosition(directus, "home_middle"),
+  listPrograms(directus).then((rows) => rows.slice(0, 6)),
+  listPosts(directus, { limit: 6 }),
+]);
+---
+
+<BaseLayout
+  seo={{
+    title: home.seo_title ?? home.hero_title,
+    description: home.seo_description ?? home.hero_subtitle ?? undefined,
+    image: home.seo_og_image,
+  }}
+>
+  <Hero home={home} />
+
+  {bannersTop.length > 0 && (
+    <Container size="xl" class="mt-8">
+      <BannerSlot banners={bannersTop} slotName="home_top" />
+    </Container>
+  )}
+
+  <section class="mt-20">
+    <Container size="xl">
+      <div class="flex items-end justify-between gap-6 flex-wrap">
+        <SectionHeading
+          eyebrow="Al aire"
+          title="Nuestros programas"
+          description="Escuchá nuestros shows en vivo o revisá los últimos capítulos cuando quieras."
+        />
+        <Button href="/programas" variant="outline">Ver todos</Button>
+      </div>
+      <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {programs.map((program) => <ProgramCard program={program} />)}
+      </div>
+    </Container>
+  </section>
+
+  {bannersMiddle.length > 0 && (
+    <Container size="xl" class="mt-16">
+      <BannerSlot banners={bannersMiddle} slotName="home_middle" />
+    </Container>
+  )}
+
+  <section class="mt-20">
+    <Container size="xl">
+      <div class="flex items-end justify-between gap-6 flex-wrap">
+        <SectionHeading
+          eyebrow="Últimas noticias"
+          title="En el blog"
+          description="Notas, entrevistas, listas y todo lo que pasa dentro y fuera del aire."
+        />
+        <Button href="/blog" variant="outline">Ver todas</Button>
+      </div>
+      <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {latestPosts.map((post) => <PostCard post={post} />)}
+      </div>
+    </Container>
+  </section>
+</BaseLayout>

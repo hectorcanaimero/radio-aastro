@@ -1,0 +1,13 @@
+{
+  "_comment": "Copy to .mcp.json (gitignored). Loads env from .env at project root.",
+  "mcpServers": {
+    "directus": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "cd /absolute/path/to/radio-web && set -a && . ./.env && set +a && exec npx -y @directus/content-mcp@0.1.0"
+      ]
+    }
+  }
+}

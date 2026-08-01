@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    @apply bg-surface-950 text-surface-100 antialiased;
+    font-family: theme("fontFamily.sans");
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply min-h-screen selection:bg-brand-500 selection:text-white;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: theme("fontFamily.display");
+    @apply text-white tracking-tight;
+  }
+
+  a {
+    @apply transition-colors duration-150;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-surface-950;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-surface-700 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-surface-600;
+  }
+}
+
+@layer components {
+  .prose-radio {
+    @apply text-surface-200 leading-relaxed;
+  }
+  .prose-radio h2 {
+    @apply text-2xl mt-10 mb-4;
+  }
+  .prose-radio h3 {
+    @apply text-xl mt-8 mb-3;
+  }
+  .prose-radio p {
+    @apply my-4;
+  }
+  .prose-radio a {
+    @apply text-brand-400 hover:text-brand-300 underline underline-offset-4;
+  }
+  .prose-radio img {
+    @apply my-6 rounded-2xl;
+  }
+  .prose-radio blockquote {
+    @apply border-l-4 border-brand-500 pl-4 italic text-surface-300;
+  }
+  .prose-radio ul {
+    @apply list-disc pl-6 my-4;
+  }
+  .prose-radio ol {
+    @apply list-decimal pl-6 my-4;
+  }
+  .prose-radio code {
+    @apply bg-surface-800 text-brand-300 px-1.5 py-0.5 rounded;
+  }
+}
+
+/* Keep the persistent player above the fold on view transitions */
+::view-transition-old(radio-player),
+::view-transition-new(radio-player) {
+  animation: none;
+  mix-blend-mode: normal;
+}

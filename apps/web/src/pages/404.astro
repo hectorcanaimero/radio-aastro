@@ -1,0 +1,19 @@
+---
+import BaseLayout from "~/layouts/BaseLayout.astro";
+import Container from "~/components/ui/Container.astro";
+import Button from "~/components/ui/Button.astro";
+---
+
+<BaseLayout seo={{ title: "Página no encontrada" }}>
+  <Container size="md" class="py-32 text-center">
+    <p class="text-brand-400 font-semibold uppercase tracking-widest text-sm">Error 404</p>
+    <h1 class="mt-4 text-5xl md:text-7xl font-display text-white">Perdidos en el dial</h1>
+    <p class="mt-6 text-lg text-surface-300">
+      Esta frecuencia no existe. Volvé al inicio o revisá la parrilla de programas.
+    </p>
+    <div class="mt-10 flex justify-center gap-3">
+      <Button href="/" size="lg">Ir al inicio</Button>
+      <Button href="/programas" variant="outline" size="lg">Ver programas</Button>
+    </div>
+  </Container>
+</BaseLayout>

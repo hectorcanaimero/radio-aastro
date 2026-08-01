@@ -1,0 +1,65 @@
+---
+import Container from "~/components/ui/Container.astro";
+import Button from "~/components/ui/Button.astro";
+import { assetUrl, assetType, type HomePage } from "@radio/sdk-directus";
+import { directusUrl } from "~/lib/directus";
+
+interface Props {
+  home: HomePage;
+}
+const { home } = Astro.props;
+const mime = assetType(home.hero_bg);
+const isVideo = !!mime && mime.startsWith("video/");
+const bgImage = !isVideo ? assetUrl(directusUrl, home.hero_bg, { width: 2000, quality: 80 }) : null;
+const videoSrc = isVideo ? assetUrl(directusUrl, home.hero_bg) : null;
+---
+
+<section class="relative overflow-hidden">
+  {videoSrc && (
+    <video
+      class="absolute inset-0 z-0 h-full w-full object-cover opacity-30"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      aria-hidden="true"
+    >
+      <source src={videoSrc} type={mime ?? "video/mp4"} />
+    </video>
+  )}
+  {bgImage && (
+    <div
+      class="absolute inset-0 z-0 opacity-30"
+      style={`background-image: url('${bgImage}'); background-size: cover; background-position: center;`}
+      aria-hidden="true"
+    />
+  )}
+  {!videoSrc && !bgImage && (
+    <div
+      class="absolute inset-0 z-0 opacity-90"
+      style="background: radial-gradient(ellipse at top, rgba(244,63,46,0.35) 0%, transparent 55%), radial-gradient(ellipse at bottom left, rgba(88,28,135,0.35) 0%, transparent 55%);"
+      aria-hidden="true"
+    />
+  )}
+  <div class="absolute inset-0 z-0 bg-gradient-to-b from-transparent via-surface-950/40 to-surface-950" aria-hidden="true"></div>
+
+  <Container size="xl" class="relative z-10 py-20 md:py-32">
+    <div class="max-w-3xl">
+      <h1 class="text-4xl md:text-6xl lg:text-7xl font-display leading-[1.05] tracking-tight text-white">
+        {home.hero_title}
+      </h1>
+      {home.hero_subtitle && (
+        <p class="mt-6 text-lg md:text-xl text-surface-200 leading-relaxed max-w-2xl">
+          {home.hero_subtitle}
+        </p>
+      )}
+      <div class="mt-10 flex flex-wrap gap-3">
+        {home.hero_cta_label && home.hero_cta_url && (
+          <Button href={home.hero_cta_url} size="lg">{home.hero_cta_label}</Button>
+        )}
+        <Button href="/programas" variant="outline" size="lg">Ver programas</Button>
+      </div>
+    </div>
+  </Container>
+</section>

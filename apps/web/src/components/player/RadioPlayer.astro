@@ -1,0 +1,124 @@
+---
+import type { RadioConfig, SiteSettings } from "@radio/sdk-directus";
+import { assetUrl } from "@radio/sdk-directus";
+import { directusUrl } from "~/lib/directus";
+
+interface Props {
+  config: RadioConfig;
+  settings: SiteSettings;
+}
+
+const { config, settings } = Astro.props;
+const defaultCover =
+  assetUrl(directusUrl, config.default_cover, { width: 128, height: 128, fit: "cover" }) ??
+  "/player-placeholder.svg";
+---
+
+<!--
+  The RadioPlayer is rendered ONCE by the BaseLayout at the bottom of the body.
+  `transition:persist="radio-player"` keeps the DOM subtree alive across Astro
+  View Transitions, so the underlying <audio> element is never re-created and
+  playback continues seamlessly between pages.
+-->
+<aside
+  id="radio-player"
+  transition:persist="radio-player"
+  data-stream-url={config.stream_url}
+  data-fallback-url={config.fallback_stream_url ?? ""}
+  data-metadata-url={config.metadata_url ?? ""}
+  data-station-name={config.station_name ?? settings.name}
+  data-default-cover={defaultCover}
+  data-default-title={config.currently_playing_fallback ?? "En vivo"}
+  class="fixed bottom-0 left-0 right-0 z-50 border-t border-surface-800 bg-surface-950/95 backdrop-blur-2xl shadow-2xl"
+  aria-label="Reproductor de radio"
+>
+  <div class="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
+    <img
+      data-cover
+      src={defaultCover}
+      alt=""
+      width="56"
+      height="56"
+      class="h-14 w-14 rounded-xl object-cover shadow-lg ring-1 ring-white/5"
+      loading="eager"
+      decoding="async"
+    />
+
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2">
+        <span
+          data-live-badge
+          class="hidden items-center gap-1.5 rounded-full bg-brand-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-brand-400"
+        >
+          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-400"></span>
+          En vivo
+        </span>
+        <span data-station class="text-xs uppercase tracking-widest text-surface-400 truncate">
+          {config.station_name ?? settings.name}
+        </span>
+      </div>
+      <p
+        data-title
+        class="mt-0.5 truncate text-sm font-medium text-white sm:text-base"
+      >
+        {config.currently_playing_fallback ?? "Escuchá en vivo"}
+      </p>
+    </div>
+
+    <button
+      data-play
+      type="button"
+      class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand-500 text-white transition-all hover:scale-105 hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-950 sm:h-14 sm:w-14"
+      aria-label="Reproducir"
+    >
+      <svg data-icon-play width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="ml-0.5">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      <svg data-icon-pause width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="hidden">
+        <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+      </svg>
+      <svg data-icon-loading width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="hidden animate-spin">
+        <path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round" />
+      </svg>
+    </button>
+
+    <div class="hidden items-center gap-2 sm:flex">
+      <button
+        data-mute
+        type="button"
+        class="grid h-10 w-10 place-items-center rounded-full text-surface-300 transition-colors hover:bg-surface-800 hover:text-white"
+        aria-label="Silenciar"
+      >
+        <svg data-icon-vol width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 8.03v7.94A4.5 4.5 0 0016.5 12zM14 3.23v2.06a7 7 0 010 13.42v2.06A9 9 0 0014 3.23z" />
+        </svg>
+        <svg data-icon-mute width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="hidden">
+          <path d="M16.5 12A4.5 4.5 0 0014 8.03v2.21L16.45 12H16.5zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.958 8.958 0 0021 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+        </svg>
+      </button>
+      <input
+        data-volume
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value="0.85"
+        aria-label="Volumen"
+        class="h-1 w-24 cursor-pointer appearance-none rounded-full bg-surface-700 accent-brand-500"
+      />
+      <button
+        data-live-btn
+        type="button"
+        class="ml-2 hidden items-center gap-1.5 rounded-full border border-surface-700 px-3 py-1.5 text-xs text-surface-300 transition-colors hover:border-brand-400 hover:text-brand-300"
+        aria-label="Volver al vivo"
+      >
+        <span class="h-1.5 w-1.5 rounded-full bg-brand-400"></span>
+        Volver al vivo
+      </button>
+    </div>
+
+    <audio data-audio preload="none" crossorigin="anonymous"></audio>
+  </div>
+</aside>
+
+<script src="./radio-player-island.ts"></script>

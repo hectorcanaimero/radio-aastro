@@ -1,0 +1,72 @@
+---
+import Container from "~/components/ui/Container.astro";
+import type { SiteSettings } from "@radio/sdk-directus";
+
+interface Props {
+  settings: SiteSettings;
+}
+const { settings } = Astro.props;
+const year = new Date().getFullYear();
+
+const socials = [
+  { key: "instagram", label: "Instagram", url: settings.instagram },
+  { key: "twitter", label: "X (Twitter)", url: settings.twitter },
+  { key: "facebook", label: "Facebook", url: settings.facebook },
+  { key: "youtube", label: "YouTube", url: settings.youtube },
+  { key: "tiktok", label: "TikTok", url: settings.tiktok },
+].filter((s) => s.url);
+---
+
+<footer class="mt-24 border-t border-surface-800 bg-surface-950 pb-32">
+  <Container size="xl" class="py-12">
+    <div class="grid gap-10 md:grid-cols-4">
+      <div class="md:col-span-2">
+        <p class="font-display text-2xl text-white">{settings.name}</p>
+        {settings.tagline && (
+          <p class="mt-2 max-w-md text-surface-400">{settings.tagline}</p>
+        )}
+      </div>
+
+      <div>
+        <h3 class="text-sm font-semibold text-white uppercase tracking-widest">Navegá</h3>
+        <ul class="mt-4 space-y-2 text-sm text-surface-300">
+          <li><a href="/" class="hover:text-brand-300">Inicio</a></li>
+          <li><a href="/programas" class="hover:text-brand-300">Programas</a></li>
+          <li><a href="/blog" class="hover:text-brand-300">Blog</a></li>
+          <li><a href="/quienes-somos" class="hover:text-brand-300">Quiénes somos</a></li>
+          <li><a href="/contacto" class="hover:text-brand-300">Contacto</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-semibold text-white uppercase tracking-widest">Seguinos</h3>
+        <ul class="mt-4 space-y-2 text-sm text-surface-300">
+          {socials.map((s) => (
+            <li>
+              <a href={s.url!} target="_blank" rel="noopener noreferrer" class="hover:text-brand-300">
+                {s.label}
+              </a>
+            </li>
+          ))}
+          {settings.whatsapp && (
+            <li>
+              <a
+                href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-brand-300"
+              >
+                WhatsApp
+              </a>
+            </li>
+          )}
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-10 border-t border-surface-800 pt-6 flex flex-col md:flex-row justify-between gap-2 text-xs text-surface-500">
+      <p>&copy; {year} {settings.name}. Todos los derechos reservados.</p>
+      {settings.address && <p>{settings.address}</p>}
+    </div>
+  </Container>
+</footer>

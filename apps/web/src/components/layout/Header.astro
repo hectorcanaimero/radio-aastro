@@ -1,0 +1,44 @@
+---
+import Container from "~/components/ui/Container.astro";
+import Nav from "./Nav.astro";
+import type { SiteSettings } from "@radio/sdk-directus";
+import { assetUrl } from "@radio/sdk-directus";
+import { directusUrl } from "~/lib/directus";
+
+interface Props {
+  settings: SiteSettings;
+}
+const { settings } = Astro.props;
+// El header vive sobre bg-surface-950 (dark), así que priorizamos el logo_dark.
+const logo = assetUrl(directusUrl, settings.logo_dark ?? settings.logo_light, { height: 64 });
+---
+
+<header
+  class="sticky top-0 z-40 border-b border-surface-800/60 bg-surface-950/85 backdrop-blur-xl"
+  transition:persist="site-header"
+>
+  <Container size="xl">
+    <div class="flex h-16 items-center justify-between gap-6">
+      <a href="/" class="flex items-center gap-3" aria-label={settings.name}>
+        {logo ? (
+          <img src={logo} alt={settings.name} class="h-11 w-auto" width="220" height="44" loading="eager" />
+        ) : (
+          <span class="font-display text-xl text-white">{settings.name}</span>
+        )}
+      </a>
+      <Nav />
+      <div class="flex items-center gap-2">
+        {settings.whatsapp && (
+          <a
+            href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium transition-colors"
+          >
+            WhatsApp
+          </a>
+        )}
+      </div>
+    </div>
+  </Container>
+</header>
