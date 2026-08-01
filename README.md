@@ -155,7 +155,34 @@ pnpm lint         # eslint
 pnpm clean        # limpia node_modules + caches
 ```
 
-## Deploy en VPS
+## Deploy con Coolify (Dockerfile — recomendado)
+
+El repo trae un `Dockerfile` multi-stage optimizado para este monorepo. Usalo en Coolify en vez de Nixpacks — más rápido, sin secretos en la imagen, reproducible.
+
+**Config en Coolify:**
+
+| Campo | Valor |
+|---|---|
+| Build Pack | **Dockerfile** |
+| Dockerfile Location | `/Dockerfile` |
+| Base Directory | `/` |
+| Ports Exposes | `4321` |
+| Health Check Path | `/` |
+
+**Environment Variables** — marcá el flag "Available at Buildtime" **solo** en las `PUBLIC_*` (van al bundle client):
+
+| Variable | Buildtime | Runtime | Nota |
+|----------|-----------|---------|------|
+| `PUBLIC_SITE_URL` | ✅ | ✅ | Se inyecta en el bundle + usada en sitemap |
+| `PUBLIC_DIRECTUS_URL` | ✅ | ✅ | Idem + `image.domains` de Astro |
+| `DIRECTUS_URL` | ❌ | ✅ | Solo runtime — no hay pages con prerender |
+| `DIRECTUS_TOKEN` | ❌ | ✅ | 🔒 secreto, nunca en build |
+| `DIRECTUS_PREVIEW_SECRET` | ❌ | ✅ | 🔒 secreto |
+| `NODE_ENV` | ❌ | (ya seteado en Dockerfile) | El Dockerfile lo hardcodea a `production` en runtime |
+
+**Actualización de contenido:** todo el sitio es SSR (`output: server`, cero `prerender = true`). Crear/editar posts, programas, banners en Directus impacta al toque — **no requiere restart ni redeploy** del container. La única excepción es `sitemap.xml` que se genera en build.
+
+## Deploy manual en VPS (sin Coolify)
 
 ### Prerequisitos en el server
 

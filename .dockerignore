@@ -1,0 +1,56 @@
+# Excluir del build context de Docker.
+# Mantener sincronizado con .gitignore + extras específicos de Docker.
+
+# Node
+node_modules
+**/node_modules
+.pnpm-store
+
+# Build outputs
+dist
+**/dist
+.astro
+**/.astro
+.output
+.turbo
+**/.turbo
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+!env.example
+.mcp.json
+
+# Editor / OS
+.DS_Store
+.vscode
+.idea
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docs / imagenes de dev en la raíz
+docs
+README.md
+banner-*.png
+header-*.png
+home-*.png
+
+# Local dev caches
+.claude
+.playwright-mcp
+coverage
+*.log
+
+# Docker meta
+Dockerfile
+.dockerignore
+
+# Nixpacks (ya no lo usamos, pero lo dejamos versionado por si acaso)
+nixpacks.toml
+
+# Templates de terceros
+templates
